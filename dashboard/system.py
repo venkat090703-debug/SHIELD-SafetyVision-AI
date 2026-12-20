@@ -57,9 +57,12 @@ def render() -> None:
         _evaluation()
     with tab_train:
         train = REPORTS / "training"
-        imgs = [train / n for n in ("results.png", "confusion_matrix_"
-                "normalized.png", "BoxPR_curve.png", "PR_curve.png",
-                "BoxF1_curve.png", "F1_curve.png") if (train / n).exists()]
+        # Newer Ultralytics writes SVG plots, older ones PNG.
+        names = ("curves.png", "confusion_matrix_normalized.svg",
+                 "confusion_matrix_normalized.png", "BoxPR_curve.svg",
+                 "BoxPR_curve.png", "BoxF1_curve.svg", "BoxF1_curve.png",
+                 "val_batch0_pred.jpg")
+        imgs = [train / n for n in names if (train / n).exists()]
         if not imgs:
             st.info("Training plots appear here after `python -m "
                     "training.train`.")

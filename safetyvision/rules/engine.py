@@ -134,13 +134,16 @@ class Debouncer:
         self.window = window
         self._hits: dict[str, deque] = defaultdict(deque)
 
-    def hit(self, key: str, ts: float) -> bool:
-        """Record a sighting; True once the key is confirmed."""
+    def hit(self, key: str, ts: float, needed: int | None = None) -> bool:
+        """Record a sighting; True once the key is confirmed.
+
+        ``needed`` overrides the default count for stricter rules.
+        """
         hits = self._hits[key]
         hits.append(ts)
         while hits and ts - hits[0] > self.window:
             hits.popleft()
-        return len(hits) >= self.needed
+        return len(hits) >= (needed or self.needed)
 
     def prune(self, ts: float) -> None:
         """Drop keys not seen within the window (keeps memory flat)."""
@@ -215,11 +218,12 @@ class RuleEngine:
         candidates += self._ppe_rules(detections, people, width, height, ts)
         candidates += self._phone_rules(detections, people, width, height, ts)
         candidates += self._zone_rules(people, width, height, ts)
-        candidates += self._behaviour_rules(people, ts)
+        candidates += self._behaviour_rules(people, width, height, ts)
 
         if not debounce:
             return candidates
-        confirmed = [v for v in candidates if self.debouncer.hit(v.key, ts)]
+        confirmed = [v for v in candidates if self.debouncer.hit(
+            v.key, ts, self.policy["rules"][v.type].get("persist_frames"))]
         self.debouncer.prune(ts)
         return confirmed
 
@@ -235,11 +239,21 @@ class RuleEngine:
             if rule is None:
                 continue
             flagged: set[int] = set()     # people already reported
+            positives = [d for d in dets if d.label == pos_label]
+            margin = rule.get("conflict_margin", 0.15)
             # 1) explicit negative detections from the PPE model
             for det in dets:
                 if det.label != neg_label or det.confidence < rule["min_conf"]:
                     continue
                 person = owner_of(det, people, 0.5)
+                # Conflict: the model also sees the PPE item on the same
+                # body part with similar confidence -> benefit of doubt.
+                if any(p.confidence >= det.confidence - margin
+                       and overlap_ratio(p.box, det.box) >= 0.3
+                       for p in positives):
+                    if person is not None:
+                        flagged.add(id(person))
+                    continue
                 if person is not None:
                     if id(person) in flagged:
                         continue
@@ -253,7 +267,6 @@ class RuleEngine:
             #    positive PPE box in the right body region
             if not rule.get("infer_missing"):
                 continue
-            positives = [d for d in dets if d.label == pos_label]
             for person in people:
                 if id(person) in flagged:
                     continue
@@ -319,6 +332,8 @@ class RuleEngine:
         out = []
         for zone in (z for z in self.camera.zones if z.kind == "restricted"):
             for person in people:
+                if person.confidence < rule.get("min_conf", 0.0):
+                    continue
                 fx, fy = person.foot_point
                 if zone.contains(fx, fy, width, height):
                     out.append(self._make(
@@ -328,7 +343,29 @@ class RuleEngine:
                         zone=zone.name, ts=ts))
         return out
 
-    def _behaviour_rules(self, people, ts):
+    def _looks_down(self, person: Detection, rule: dict, width: int,
+                    height: int) -> bool:
+        """A whole, confident, not-close-up person box much wider than tall.
+
+        Boxes cut by the frame edge (feet only, half bodies) and close-ups
+        are wide for reasons that have nothing to do with a fall.
+        """
+        if person.height <= 0 or person.confidence < rule.get("min_conf",
+                                                              0.0):
+            return False
+        if person.width / person.height < rule["aspect_ratio"]:
+            return False
+        if person.width < self.min_person_h:
+            return False
+        margin_x, margin_y = width * 0.02, height * 0.02
+        x1, y1, x2, y2 = person.box
+        if x1 <= margin_x or y1 <= margin_y or x2 >= width - margin_x \
+                or y2 >= height - margin_y:
+            return False
+        area_share = person.width * person.height / max(width * height, 1)
+        return area_share <= rule.get("max_area_share", 1.0)
+
+    def _behaviour_rules(self, people, width, height, ts):
         out: list[Violation] = []
         running = self._rule(P.RUNNING)
         fall = self._rule(P.FALL)
@@ -337,16 +374,15 @@ class RuleEngine:
             if person.height < self.min_person_h * 0.5 and \
                     person.width < self.min_person_h * 0.5:
                 continue
-            if running and self.tracker is not None:
+            if running and self.tracker is not None and \
+                    person.confidence >= running.get("min_conf", 0.0):
                 track = self.tracker.get(person.track_id)
                 if track is not None and \
                         track.speed() >= running["speed_threshold"]:
                     out.append(self._make(
                         P.RUNNING, running, "Person running in work area.",
                         self._who(person, "p"), person, ts=ts))
-            if fall and person.height > 0 and \
-                    person.width / person.height >= fall["aspect_ratio"] and \
-                    person.width >= self.min_person_h:
+            if fall and self._looks_down(person, fall, width, height):
                 out.append(self._make(
                     P.FALL, fall,
                     "Person lying on the ground (possible fall).",

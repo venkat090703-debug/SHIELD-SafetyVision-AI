@@ -70,21 +70,27 @@ def render() -> None:
                                 line=dict(color=C.SURFACE, width=2)),
                     hovertemplate=f"{level}: %{{x}}<extra></extra>")
     fig.update_layout(barmode="stack")
-    C.plot_layout(fig, 150, "Severity mix")
+    C.plot_layout(fig, 190, "Severity mix")
+    fig.update_layout(legend=dict(y=-0.45))
     fig.update_yaxes(showticklabels=False)
     st.plotly_chart(fig, width="stretch")
 
-    # Timeline (hourly for short periods, daily otherwise).
-    freq = "h" if (days or 7) <= 7 else "D"
+    # Timeline: bucket size follows the span of the data, drawn as bars
+    # so sparse data is not read as a smooth trend.
+    span = df["time"].max() - df["time"].min()
+    if span <= pd.Timedelta(hours=3):
+        freq, label = "5min", "5-minute"
+    elif span <= pd.Timedelta(days=2):
+        freq, label = "h", "hourly"
+    else:
+        freq, label = "D", "daily"
     timeline = (df.set_index("time").resample(freq).size()
                 .rename("violations"))
-    fig = go.Figure(go.Scatter(
-        x=timeline.index, y=timeline.values, mode="lines",
-        line=dict(color=C.SERIES_1, width=2), fill="tozeroy",
-        fillcolor="rgba(51,140,237,0.15)",
+    fig = go.Figure(go.Bar(
+        x=timeline.index, y=timeline.values,
+        marker=dict(color=C.SERIES_1, cornerradius=4),
         hovertemplate="%{x}<br>%{y} violations<extra></extra>"))
-    C.plot_layout(fig, 280, "Violations over time")
-    fig.update_layout(hovermode="x unified")
+    C.plot_layout(fig, 280, f"Violations over time ({label})")
     st.plotly_chart(fig, width="stretch")
 
     # Camera x type matrix (sequential single hue).
@@ -93,10 +99,15 @@ def render() -> None:
         z=matrix.values, x=matrix.columns, y=matrix.index,
         colorscale=[[i / (len(C.SEQ_BLUE) - 1), c]
                     for i, c in enumerate(C.SEQ_BLUE)],
-        xgap=2, ygap=2, texttemplate="%{z}",
-        textfont=dict(color=C.INK),
+        xgap=2, ygap=2,
         hovertemplate="%{y} · %{x}: %{z}<extra></extra>",
         colorbar=dict(tickfont=dict(color=C.INK_2), outlinewidth=0)))
+    # Cell values: dark ink on the light end of the ramp, light elsewhere.
+    top = max(int(matrix.values.max()), 1)
+    for (cam, kind), value in matrix.stack().items():
+        ink = "#191919" if value / top > 0.65 else C.INK
+        fig.add_annotation(x=kind, y=cam, text=str(value), showarrow=False,
+                           font=dict(color=ink, size=13))
     C.plot_layout(fig, 120 + 40 * len(matrix), "Camera × violation")
     st.plotly_chart(fig, width="stretch")
 

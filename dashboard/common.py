@@ -106,16 +106,15 @@ def alert_card(v: dict) -> str:
     """HTML card for one violation / alert."""
     sev = v.get("severity", "low")
     title = v.get("title") or TITLES.get(v.get("type", ""), v.get("type"))
-    when = v.get("time") or v.get("created_at", "")
-    if isinstance(when, str) and "T" in when:
-        when = when.replace("T", " ")[:19]
+    when = str(v.get("time") or v.get("created_at") or "")
+    when = when.replace("T", " ")[:19]
+    parts = [v.get("message", ""), v.get("camera_id", ""), when]
+    meta = " · ".join(html.escape(str(p)) for p in parts if p)
     return (f"<div class='sv-alert' style='border-color:"
             f"{SEVERITY_COLOR.get(sev, '#9c9c9c')}'>"
             f"{severity_badge(sev)} "
             f"<span class='t'>{html.escape(title)}</span>"
-            f"<div class='m'>{html.escape(str(v.get('message', '')))} · "
-            f"{html.escape(str(v.get('camera_id', '')))} · "
-            f"{html.escape(str(when))}</div></div>")
+            f"<div class='m'>{meta}</div></div>")
 
 
 def violations_frame(rows: list[dict]) -> pd.DataFrame:

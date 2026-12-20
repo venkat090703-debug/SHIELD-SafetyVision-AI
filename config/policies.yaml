@@ -12,7 +12,8 @@ rules:
     enabled: true
     severity: high
     min_conf: 0.40
-    infer_missing: true         # person with no helmet box on the head
+    infer_missing: false        # true = also flag people with no helmet box
+                                # on the head (more recall, more false alarms)
     infer_min_height_px: 110
     infer_min_conf: 0.55          # only confident, whole people
   no_vest:
@@ -32,14 +33,19 @@ rules:
   restricted_area_entry:
     enabled: true
     severity: critical
+    min_conf: 0.50              # ignore unsure person boxes
   running:
     enabled: true
     severity: medium
     speed_threshold: 1.5        # body heights per second
+    min_conf: 0.50
   person_down:
     enabled: true
     severity: critical
     aspect_ratio: 1.4           # box width / height
+    min_conf: 0.60
+    max_area_share: 0.35        # skip close-ups
+    persist_frames: 4           # stricter than the general debounce
   crowding:
     enabled: true
     severity: medium

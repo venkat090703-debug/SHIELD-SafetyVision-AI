@@ -100,9 +100,10 @@ svc.db.clear()
 cam = svc.camera("cam-01") or CameraConfig("cam-01", "Site Gate", "data/samples/hardhat.mp4")
 print(probe_source(cam.source))
 pipe = svc.make_pipeline(cam)
-last = None
+info = probe_source(cam.source)
+last, t0 = None, 0.0
 for i, frame in iter_frames(cam.source, frame_skip=3, max_frames=60):
-    last = pipe.process(frame)
+    last = pipe.process(frame, timestamp=t0 + i / info.fps)   # video timeline
     for e in last.new_events:
         print(f"frame {i:4d}: {e['severity']:8s} {e['title']} — {e['message']}")
 print(f"{pipe.frames_processed} frames, {pipe.total_events} events")

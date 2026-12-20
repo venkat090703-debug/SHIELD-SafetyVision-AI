@@ -1,0 +1,16 @@
+.venv
+.git
+data/raw
+data/merged
+data/uploads
+data/snapshots
+data/*.db
+runs
+logs
+notebooks
+tests
+**/__pycache__
+.env
+*.log
+logs_ui.txt
+TUTORIAL.md

@@ -1,0 +1,30 @@
+# Cameras to monitor. `source` may be a webcam index ("0"), an RTSP/HTTP
+# URL or a video file. Zone polygons use normalised 0-1 coordinates.
+cameras:
+- id: cam-01
+  name: Site Gate
+  source: data/samples/hardhat.mp4
+  location: Construction Site A
+  enabled: true
+  zones:
+  - name: Excavation pit
+    kind: restricted
+    polygon: [[0.70, 0.55], [0.99, 0.55], [0.99, 0.99], [0.70, 0.99]]
+  rules: null
+- id: cam-02
+  name: Scaffold Bay
+  source: data/samples/indianworkers.mp4
+  location: Construction Site A
+  enabled: true
+  zones: []
+  rules: null
+- id: cam-03
+  name: Assembly Line
+  source: data/samples/JapanPPE.mp4
+  location: Plant B
+  enabled: true
+  zones:
+  - name: Machine floor
+    kind: phone_free
+    polygon: [[0.0, 0.3], [1.0, 0.3], [1.0, 1.0], [0.0, 1.0]]
+  rules: null

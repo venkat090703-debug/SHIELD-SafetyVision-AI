@@ -1,0 +1,28 @@
+[project]
+name = "safetyvision-ai"
+version = "1.0.0"
+description = "Real-time Vision AI safety monitoring (PPE, phones, zones, behaviour)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 79
+target-version = "py310"
+extend-exclude = [".venv", "runs", "data", "notebooks"]
+
+[tool.ruff.lint]
+# pycodestyle (PEP 8) errors + warnings, pyflakes, import order, naming
+select = ["E", "W", "F", "I", "N"]
+ignore = ["N812"]   # `import ... as L/P/C` short module aliases
+
+[tool.ruff.lint.isort]
+known-first-party = ["safetyvision", "api", "dashboard", "training", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff.lint.per-file-ignores]
+# notebook cell source lives in string literals
+"scripts/make_notebook.py" = ["E501"]

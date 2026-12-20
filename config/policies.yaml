@@ -1,0 +1,46 @@
+# Safety policy - edit thresholds here, no code change needed.
+# Anything left out falls back to DEFAULT_POLICY in safetyvision/rules/policy.py
+# Severities: low | medium | high | critical
+
+general:
+  min_person_height_px: 60      # ignore people too far away to judge
+  persist_frames: 2             # debounce: seen N times ...
+  persist_window_s: 3.0         # ... within this many seconds
+
+rules:
+  no_helmet:
+    enabled: true
+    severity: high
+    min_conf: 0.40
+    infer_missing: true         # person with no helmet box on the head
+    infer_min_height_px: 110
+    infer_min_conf: 0.55          # only confident, whole people
+  no_vest:
+    enabled: true
+    severity: medium
+    min_conf: 0.40
+    infer_missing: false
+  phone_usage:
+    enabled: true
+    severity: medium
+    min_conf: 0.30
+    require_person: true        # phone must be held by a detected person
+  phone_in_restricted_zone:
+    enabled: true
+    severity: high
+    min_conf: 0.30
+  restricted_area_entry:
+    enabled: true
+    severity: critical
+  running:
+    enabled: true
+    severity: medium
+    speed_threshold: 1.5        # body heights per second
+  person_down:
+    enabled: true
+    severity: critical
+    aspect_ratio: 1.4           # box width / height
+  crowding:
+    enabled: true
+    severity: medium
+    max_people: 12

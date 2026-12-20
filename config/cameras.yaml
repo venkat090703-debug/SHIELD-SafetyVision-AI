@@ -1,30 +1,32 @@
 # Cameras to monitor. `source` may be a webcam index ("0"), an RTSP/HTTP
-# URL or a video file. Zone polygons use normalised 0-1 coordinates.
+# URL or a video file. Zone polygons use normalised 0-1 coordinates
+# (x = share of frame width from the left, y = share of height from the top).
 cameras:
 - id: cam-01
-  name: Site Gate
-  source: data/samples/hardhat.mp4
-  location: Construction Site A
-  enabled: true
-  zones:
-  - name: Excavation pit
-    kind: restricted
-    polygon: [[0.70, 0.55], [0.99, 0.55], [0.99, 0.99], [0.70, 0.99]]
-  rules: null
-- id: cam-02
-  name: Scaffold Bay
+  name: Excavation Site
   source: data/samples/indianworkers.mp4
   location: Construction Site A
   enabled: true
-  zones: []
+  zones:
+  - name: Excavator swing radius
+    kind: restricted
+    polygon: [[0.27, 0.35], [0.60, 0.35], [0.60, 0.97], [0.27, 0.97]]
   rules: null
-- id: cam-03
-  name: Assembly Line
+- id: cam-02
+  name: Road Works
   source: data/samples/JapanPPE.mp4
-  location: Plant B
+  location: Highway Project B
   enabled: true
   zones:
-  - name: Machine floor
+  - name: Traffic lane
     kind: phone_free
-    polygon: [[0.0, 0.3], [1.0, 0.3], [1.0, 1.0], [0.0, 1.0]]
+    polygon: [[0.30, 0.55], [0.75, 0.55], [0.85, 0.99], [0.20, 0.99]]
   rules: null
+- id: cam-03
+  name: PPE Training Clip
+  source: data/samples/hardhat.mp4
+  location: Plant C - induction room
+  enabled: true
+  zones: []
+  # close-up promo footage: PPE and phone rules only
+  rules: [no_helmet, no_vest, phone_usage]

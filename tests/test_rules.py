@@ -80,7 +80,7 @@ def test_explicit_no_helmet_attached_to_person():
 
 
 def test_inferred_no_helmet_only_for_large_people():
-    eng = engine()
+    eng = engine(overrides={"rules": {"no_helmet": {"infer_missing": True}}})
     small = person(600, 100, 640, 180)               # 80 px tall
     big = person(100, 100, 200, 400)                 # 300 px tall
     out = eng.evaluate([small, big], SIZE, 0.0, debounce=False)
@@ -89,7 +89,7 @@ def test_inferred_no_helmet_only_for_large_people():
 
 
 def test_helmet_on_head_clears_person():
-    eng = engine()
+    eng = engine(overrides={"rules": {"no_helmet": {"infer_missing": True}}})
     dets = [person(100, 100, 200, 400), box("helmet", 125, 95, 175, 150),
             box("vest", 110, 180, 190, 300)]
     out = eng.evaluate(dets, SIZE, 0.0, debounce=False)
@@ -199,15 +199,34 @@ def test_debouncer_needs_repeats_in_window():
 
 
 def test_engine_debounce_confirms_on_second_frame():
+    zone = Zone("Pit", "restricted", SQUARE)
+    eng = engine([zone], rules=[P.RESTRICTED_ENTRY])
+    assert eng.evaluate([person(600, 300, 700, 600)], SIZE, 0.0) == []
+    out = eng.evaluate([person(602, 300, 702, 600)], SIZE, 0.3)
+    assert types(out) == [P.RESTRICTED_ENTRY]
+
+
+def test_fall_needs_four_sightings():
     eng = engine(rules=[P.FALL])
-    lying = person(100, 500, 400, 600)
-    assert eng.evaluate([lying], SIZE, 0.0) == []
-    lying2 = person(102, 500, 402, 600)
-    assert types(eng.evaluate([lying2], SIZE, 0.3)) == [P.FALL]
+    results = [eng.evaluate([person(100 + i, 500, 400 + i, 600)], SIZE,
+                            i * 0.3) for i in range(4)]
+    assert [len(r) for r in results] == [0, 0, 0, 1]
+
+
+@pytest.mark.parametrize("box_, conf", [
+    ((0, 500, 300, 600), 0.9),        # cut by the left frame edge
+    ((100, 300, 990, 700), 0.9),      # close-up filling the frame
+    ((100, 500, 400, 600), 0.4),      # unsure person
+])
+def test_fall_ignores_cut_closeup_and_unsure_boxes(box_, conf):
+    eng = engine(rules=[P.FALL])
+    out = eng.evaluate([person(*box_, conf=conf)], SIZE, 0.0,
+                       debounce=False)
+    assert out == []
 
 
 def test_partial_person_box_is_not_judged():
-    eng = engine()
+    eng = engine(overrides={"rules": {"no_helmet": {"infer_missing": True}}})
     whole = person(100, 100, 200, 400)
     legs = person(105, 250, 195, 400, conf=0.9)      # fragment of `whole`
     dets = [whole, legs, box("helmet", 125, 90, 175, 140)]
@@ -215,7 +234,26 @@ def test_partial_person_box_is_not_judged():
 
 
 def test_unsure_person_is_not_judged():
-    eng = engine()
+    eng = engine(overrides={"rules": {"no_helmet": {"infer_missing": True}}})
     out = eng.evaluate([person(100, 100, 200, 400, conf=0.5)], SIZE, 0.0,
                        debounce=False)
     assert out == []
+
+
+def test_inference_is_off_by_default():
+    eng = engine()
+    out = eng.evaluate([person(100, 100, 200, 400)], SIZE, 0.0,
+                       debounce=False)
+    assert out == []
+
+
+def test_conflicting_vest_boxes_give_benefit_of_doubt():
+    eng = engine()
+    worker = person(100, 100, 200, 400)
+    dets = [worker, box("no_vest", 110, 180, 190, 300, conf=0.45),
+            box("vest", 112, 185, 188, 295, conf=0.36)]
+    assert eng.evaluate(dets, SIZE, 0.0, debounce=False) == []
+    clear = [worker, box("no_vest", 110, 180, 190, 300, conf=0.80),
+             box("vest", 112, 185, 188, 295, conf=0.36)]
+    assert types(eng.evaluate(clear, SIZE, 0.0, debounce=False)) == \
+        [P.NO_VEST]

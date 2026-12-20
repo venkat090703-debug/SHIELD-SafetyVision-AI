@@ -28,7 +28,7 @@ Safety.*
 | **Storage** | SQLAlchemy (SQLite default, PostgreSQL via `DATABASE_URL`), annotated snapshots locally or on Amazon S3 |
 | **API** | FastAPI: cameras CRUD, start/stop, **MJPEG live stream**, image detection, history, CSV export, stats, alerts, optional API key |
 | **Dashboard** | Live Monitor, Camera Wall (multi-camera), Image Check (upload / browser camera), Violations (snapshots, acknowledge, export), Analytics, Cameras & Zones, Model & System |
-| **Quality** | modular package, docstrings, PEP 8 enforced with `ruff`, 72 pytest tests, Docker, CI-ready |
+| **Quality** | modular package, docstrings, PEP 8 enforced with `ruff`, 78 pytest tests, Docker, CI-ready |
 
 ## Architecture
 
@@ -88,7 +88,69 @@ download it from the brief's link and extract to `data/raw/{css,ppe,helmet}`.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+**Training.** YOLOv8n fine-tuned from the shipped Construction-Site-Safety
+reference weights on the merged set (4,734 train images), 5 epochs at
+512 px on a 4-core CPU (208 min). Validation mAP50 rose every epoch:
+0.440 → 0.459 → 0.490 → 0.501 → 0.519 (`reports/training/curves.png`,
+made by `python -m training.plot_curves`).
+
+Held-out **test** images, scored only on human labels and only on the classes each source labels (`python -m training.evaluate`, `reports/evaluation.json`).
+
+| model | test set | precision | recall | mAP50 | mAP50-95 |
+|---|---|---:|---:|---:|---:|
+| reference | Construction Site Safety (10 classes) | 0.871 | 0.669 | 0.728 | 0.440 |
+| **ppe_best (ours)** | Construction Site Safety (10 classes) | 0.854 | 0.617 | 0.681 | 0.365 |
+| reference | PPE Kit (helmet / vest / person) | 0.630 | 0.521 | 0.508 | 0.215 |
+| **ppe_best (ours)** | PPE Kit (helmet / vest / person) | 0.620 | 0.565 | 0.563 | 0.280 |
+| reference | Safety Helmet (helmet / no-helmet) | 0.330 | 0.248 | 0.192 | 0.041 |
+| **ppe_best (ours)** | Safety Helmet (helmet / no-helmet) | 0.879 | 0.727 | 0.820 | 0.480 |
+
+Key classes (mAP50, reference → fine-tuned):
+
+| test set | class | reference | ppe_best |
+|---|---|---:|---:|
+| helmet | Hardhat | 0.347 | 0.846 |
+| helmet | NO-Hardhat | 0.038 | 0.793 |
+| ppe | Hardhat | 0.788 | 0.894 |
+| ppe | Safety Vest | 0.768 | 0.868 |
+| ppe | NO-Hardhat | 0.117 | 0.138 |
+| css | Hardhat | 0.863 | 0.839 |
+| css | NO-Hardhat | 0.607 | 0.500 |
+| css | Safety Vest | 0.880 | 0.846 |
+| css | NO-Safety Vest | 0.791 | 0.672 |
+| css | Person | 0.824 | 0.804 |
+
+**Reading the numbers.**
+
+- The fine-tuned model is far better on the **Safety Helmet** images (bare
+  heads in crowds): no-helmet mAP50 went from 0.04 to 0.79. These are the
+  photos most unlike the reference training data.
+- It is also better on the **PPE Kit** set (helmet 0.79 → 0.89, vest
+  0.77 → 0.87).
+- It is slightly worse on the reference model's own CSS test set
+  (mAP50 0.728 → 0.681). This is the usual trade-off of 5 short epochs on
+  a wider mix. `ppe_best.pt` is the default because it generalises better;
+  switch back with `PPE_MODEL_PATH=models/reference_css_yolov8n.pt`.
+- PPE Kit `NO-Hardhat` stays low (0.14): that dataset boxes the whole
+  face, while the others box the head, so the labels disagree.
+- Inference: about 66 ms per 512 px image on CPU. The full pipeline (PPE
+  model, COCO phone model, rules and drawing) runs at 4–6 frames per
+  second per camera.
+
+**Demo runs** (`python -m scripts.run_monitor --camera cam-0X --output
+reports/demo_*.mp4`, with the clips from the brief):
+
+| camera | frames | fps | confirmed events |
+|---|---:|---:|---|
+| cam-01 Excavation Site | 216 | 5.3 | restricted area entry 1, no vest 1 |
+| cam-02 Road Works | 400 | 6.2 | no vest 3 |
+| cam-03 PPE Training Clip | 609 | 6.3 | no vest 10, phone use 2 |
+
+The annotated MP4s are written to `reports/` but are not stored in git
+(size). The two `data/samples/test_helmet_*.png` images were picked from
+the helmet test split as examples where the model's no-helmet count
+matched the labels. They show the feature working; they are not a random
+sample. The numbers in the tables above are.
 
 ## Quick start
 
@@ -213,6 +275,14 @@ Docker.
   can be missed.
 - **Behaviour rules:** heuristics on box motion and shape, not a learned
   action model.
+- **Public roads:** in the Road Works clip, passing motorcyclists and
+  pedestrians are also flagged "no vest". Limit the rules to work zones,
+  or turn them off per camera, on such feeds.
+- **Missing-PPE inference** (no helmet box near a person's head ⇒ "no
+  helmet") is off by default, because it flags people whose helmet the
+  model missed. Only explicit `NO-Hardhat` / `NO-Safety Vest` detections
+  raise violations. Enable it with `infer_missing: true` in
+  `config/policies.yaml`.
 
 ## License and credits
 

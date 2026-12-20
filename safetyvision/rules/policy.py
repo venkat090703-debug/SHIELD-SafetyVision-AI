@@ -48,9 +48,11 @@ DEFAULT_POLICY: dict = {
     },
     "rules": {
         NO_HELMET: {"enabled": True, "severity": "high", "min_conf": 0.40,
-                    # Also flag people with *no helmet box* in their head
-                    # region (not only explicit "no helmet" detections).
-                    "infer_missing": True, "infer_min_height_px": 110,
+                    # Opt-in: also flag people with *no helmet box* in
+                    # their head region. Off by default: every missed
+                    # helmet (or a motorbike helmet) would become an
+                    # alarm; explicit bare-head boxes are more precise.
+                    "infer_missing": False, "infer_min_height_px": 110,
                     "infer_min_conf": 0.55},
         NO_VEST: {"enabled": True, "severity": "medium", "min_conf": 0.40,
                   "infer_missing": False, "infer_min_height_px": 140,
@@ -59,12 +61,15 @@ DEFAULT_POLICY: dict = {
                       "min_conf": 0.30, "require_person": True},
         PHONE_IN_ZONE: {"enabled": True, "severity": "high",
                         "min_conf": 0.30},
-        RESTRICTED_ENTRY: {"enabled": True, "severity": "critical"},
-        RUNNING: {"enabled": True, "severity": "medium",
+        RESTRICTED_ENTRY: {"enabled": True, "severity": "critical",
+                           "min_conf": 0.5},
+        RUNNING: {"enabled": True, "severity": "medium", "min_conf": 0.5,
                   # body heights per second
                   "speed_threshold": 1.5},
         FALL: {"enabled": True, "severity": "critical",
-               "aspect_ratio": 1.4},
+               "aspect_ratio": 1.4, "min_conf": 0.6,
+               # whole body in view, not a close-up, seen 4 times
+               "max_area_share": 0.35, "persist_frames": 4},
         CROWDING: {"enabled": True, "severity": "medium", "max_people": 12},
     },
 }

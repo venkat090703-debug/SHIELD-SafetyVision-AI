@@ -12,14 +12,27 @@ from safetyvision.detection.detector import ModelLoadError
 from safetyvision.rules.zones import CameraConfig
 from safetyvision.video.preprocess import bgr_to_rgb
 
+MIN_WIDTH = 960
+
 
 def _decode(data: bytes) -> np.ndarray | None:
     return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
 
 
+def _upscale(image: np.ndarray) -> np.ndarray:
+    """Enlarge small photos so the drawn labels stay readable."""
+    height, width = image.shape[:2]
+    if width >= MIN_WIDTH:
+        return image
+    factor = MIN_WIDTH / width
+    size = (MIN_WIDTH, round(height * factor))
+    return cv2.resize(image, size, interpolation=cv2.INTER_CUBIC)
+
+
 def _analyse(image: np.ndarray, name: str, record: bool) -> None:
     camera = CameraConfig("image-check", "Image check", "upload")
     pipeline = C.services().make_pipeline(camera)
+    image = _upscale(image)
     result = pipeline.process(image, debounce=False, record=record)
     left, right = st.columns([1.6, 1])
     left.image(bgr_to_rgb(result.annotated), caption=name, width="stretch")

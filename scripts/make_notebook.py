@@ -28,7 +28,7 @@ This notebook runs every functional block of the project in order:
 5. Full pipeline on a video — tracking, debouncing, storage, alerts
 6. Model evaluation — test-set metrics
 7. Audit data — what supervisors see in the dashboard / API"""),
-    ("code", """import os, sys, json
+    ("code", """import os, sys, json, time
 from pathlib import Path
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 os.chdir(ROOT); sys.path.insert(0, str(ROOT))
@@ -70,7 +70,7 @@ vocabulary (`helmet`, `no_helmet`, `vest`, `no_vest`, `person`, `phone` …)."""
 svc = get_services()
 det = svc.detector
 print("PPE classes:", det.ppe_classes)
-for name in ["construction-safety.jpg", "schupan_japan1web.jpg"]:
+for name in ["construction-safety.jpg", "test_helmet_0.png", "test_helmet_1.png"]:
     frame = cv2.imread(f"data/samples/{name}")
     dets = det.detect(frame)
     print(name, f"{det.last_latency_ms:.0f} ms",
@@ -85,7 +85,7 @@ person down (box aspect) and crowding."""),
 cam = CameraConfig("demo", "Demo camera", "image", zones=[
     Zone("Machinery area", "restricted", [(0.0, 0.55), (0.35, 0.55), (0.35, 1.0), (0.0, 1.0)])])
 pipe = svc.make_pipeline(cam)
-for name in ["construction-safety.jpg", "schupan_japan1web.jpg"]:
+for name in ["construction-safety.jpg", "test_helmet_0.png", "test_helmet_1.png"]:
     r = pipe.process(cv2.imread(f"data/samples/{name}"), debounce=False, record=False)
     display(pd.DataFrame([v.to_dict() for v in r.violations])[["title", "severity", "message", "confidence"]]
             if r.violations else "no violations")
@@ -101,7 +101,7 @@ cam = svc.camera("cam-01") or CameraConfig("cam-01", "Site Gate", "data/samples/
 print(probe_source(cam.source))
 pipe = svc.make_pipeline(cam)
 info = probe_source(cam.source)
-last, t0 = None, 0.0
+last, t0 = None, time.time()
 for i, frame in iter_frames(cam.source, frame_skip=3, max_frames=60):
     last = pipe.process(frame, timestamp=t0 + i / info.fps)   # video timeline
     for e in last.new_events:
@@ -113,7 +113,7 @@ show(last.annotated, "last processed frame")"""),
 rows = [{"model": m, "test set": s, **r["mean"]} for m, src in report.items() for s, r in src.items()]
 pd.DataFrame(rows)"""),
     ("code", """from IPython.display import Image
-Image("reports/training/results.png")"""),
+Image("reports/training/curves.png")"""),
     ("md", "## 7. Audit data"),
     ("code", """svc.alerts.shutdown()
 display(pd.DataFrame(svc.db.query_violations())[["created_at", "camera_id", "type", "severity", "message", "snapshot"]].head(10))

@@ -1,0 +1,50 @@
+# Full stack: PostgreSQL + API + dashboard.
+#   docker compose up --build
+# API  -> http://localhost:8000/docs
+# UI   -> http://localhost:8501
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: safety
+      POSTGRES_PASSWORD: safety
+      POSTGRES_DB: safety
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safety"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    command: ["api"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://safety:safety@db:5432/safety
+    ports: ["8000:8000"]
+    volumes:
+      - snapshots:/app/data/snapshots
+    depends_on:
+      db: {condition: service_healthy}
+
+  dashboard:
+    build: .
+    command: ["dashboard"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://safety:safety@db:5432/safety
+      API_URL: http://api:8000
+    ports: ["8501:8501"]
+    volumes:
+      - snapshots:/app/data/snapshots
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  snapshots:

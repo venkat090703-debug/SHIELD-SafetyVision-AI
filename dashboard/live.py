@@ -105,9 +105,12 @@ def render() -> None:
     feed: list[dict] = []
     started = time.time()
     try:
-        for _, frame in iter_frames(camera.source,
-                                    frame_skip=frame_skip - 1):
-            result = pipeline.process(frame, record=record)
+        for index, frame in iter_frames(camera.source,
+                                        frame_skip=frame_skip - 1):
+            # Files run on their own timeline (speed / debounce stay right
+            # however fast the CPU is); live sources use the wall clock.
+            ts = started + index / info.fps if not info.is_live else None
+            result = pipeline.process(frame, timestamp=ts, record=record)
             frame_slot.image(bgr_to_rgb(result.annotated),
                              width="stretch")
             people = sum(1 for d in result.detections

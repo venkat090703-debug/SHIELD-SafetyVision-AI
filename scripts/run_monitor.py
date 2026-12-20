@@ -41,7 +41,10 @@ def run(camera: CameraConfig, output: Path | None, frame_skip: int,
     start = time.time()
     for index, frame in iter_frames(camera.source, frame_skip=frame_skip,
                                     max_frames=max_frames):
-        result = pipeline.process(frame, record=record)
+        # Files use their own timeline so speed / debounce are correct
+        # regardless of processing speed; live sources use the clock.
+        ts = start + index / info.fps if not info.is_live else None
+        result = pipeline.process(frame, timestamp=ts, record=record)
         for event in result.new_events:
             counts[event["type"]] += 1
             print(f"  [{index:5d}] {event['severity'].upper():8s} "

@@ -594,10 +594,10 @@ def page_css(key: str) -> str:
     if key == "home":
         background = (
             f"url('{art}') no-repeat center 46% / min(1000px, 120vw) auto,"
-            "radial-gradient(900px 600px at 50% 40%, rgba(255,255,255,.35),"
+            "radial-gradient(900px 600px at 50% 38%, rgba(255,250,225,.45),"
             " transparent 70%),"
-            f"linear-gradient(135deg, {t.bg_from} 0%, #ffd600 38%, "
-            f"#ffb300 72%, {t.bg_to} 100%)")
+            "linear-gradient(135deg, #e6dfbd 0%, #d4c587 34%, #c2b06a 62%, "
+            "#9a927a 100%)")
         extra = HOME_CSS
     else:
         background = (
@@ -615,7 +615,52 @@ def page_css(key: str) -> str:
             "@media (max-width:640px) {.stApp {background-size:"
             "130vw auto, auto, auto, auto; background-position:"
             "center 30vh, 0 0, 0 0, 0 0; background-attachment:scroll;}}"
-            f"{extra}</style>")
+            f"{_transition_css(key)}{extra}</style>")
+
+
+def _transition_css(key: str) -> str:
+    """Page-change animation.
+
+    The keyframe names are unique per page, so the browser restarts the
+    animation only when the page changes, not on every widget click. The
+    last frame uses ``transform:none`` / ``filter:none`` so nothing is left
+    that would trap fixed-position elements (like the mobile tooltip).
+    """
+    k = key.replace("-", "_")
+    main = '[data-testid="stMainBlockContainer"]'
+    return (
+        f"@keyframes sv-in-{k} {{from {{opacity:0; transform:translateY(18px);"
+        "filter:blur(6px);} to {opacity:1; transform:none; filter:none;}}"
+        f"@keyframes sv-sweep-{k} {{0% {{transform:scaleX(0);"
+        "transform-origin:left; opacity:1;} 55% {transform:scaleX(1);"
+        "transform-origin:left; opacity:1;} 100% {transform:scaleX(1);"
+        "transform-origin:left; opacity:0;}}"
+        f"@keyframes sv-flash-{k} {{0% {{opacity:.55;}} 100% {{opacity:0;}}}}"
+        f"{main} {{animation:sv-in-{k} .6s cubic-bezier(.2,.75,.2,1) both;}}"
+        f"{main} [class*='st-key-panel'], {main} .sv-tiles,"
+        f"{main} [class*='st-key-card_'] {{"
+        f"animation:sv-in-{k} .7s cubic-bezier(.2,.75,.2,1) .12s both;}}"
+        f"{main} [data-testid='stHorizontalBlock'] > div:nth-child(2) "
+        f"[class*='st-key-'] {{animation-delay:.2s;}}"
+        f"{main} [data-testid='stHorizontalBlock'] > div:nth-child(3) "
+        f"[class*='st-key-'] {{animation-delay:.28s;}}"
+        f"{main} [data-testid='stHorizontalBlock'] > div:nth-child(4) "
+        f"[class*='st-key-'] {{animation-delay:.36s;}}"
+        # accent scan bar across the top + a soft flash of the page colour
+        "[data-testid='stMain']::before {content:''; position:fixed; left:0;"
+        " right:0; top:0; height:3px; z-index:999990; pointer-events:none;"
+        " background:linear-gradient(90deg, transparent, var(--accent),"
+        " var(--accent2), transparent); box-shadow:0 0 18px var(--accent);"
+        f" animation:sv-sweep-{k} .9s ease-out both;}}"
+        "[data-testid='stMain']::after {content:''; position:fixed; inset:0;"
+        " z-index:999989; pointer-events:none; background:radial-gradient("
+        "circle at 50% 0%, color-mix(in srgb, var(--accent) 35%,"
+        f" transparent), transparent 60%); animation:sv-flash-{k} .7s"
+        " ease-out both;}"
+        "@media (prefers-reduced-motion: reduce) {"
+        f"{main}, {main} * {{animation:none !important;}}"
+        "[data-testid='stMain']::before, [data-testid='stMain']::after"
+        " {display:none;}}")
 
 
 HOME_CSS = """

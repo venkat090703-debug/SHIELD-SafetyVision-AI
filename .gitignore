@@ -41,3 +41,6 @@ TUTORIAL.md
 logs_ui.txt
 data/notebook.db
 reports/*.mp4
+
+# auto-downloaded by ultralytics when a model is loaded by name
+/yolov8n.pt

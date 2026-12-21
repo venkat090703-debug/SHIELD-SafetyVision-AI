@@ -13,7 +13,9 @@ On a GPU, raise ``--imgsz 640 --batch 32`` and pick ``yolov8s/m`` for the
 cloud model, as the brief suggests (n/s for edge, m/l for cloud GPU).
 
 The best checkpoint is copied to ``models/ppe_best.pt`` (what the app
-loads) and the training curves to ``reports/training``.
+loads) and the training curves to ``reports/training``. To train a
+candidate without replacing the live model, pass e.g.
+``--output models/ppe_v2.pt --report reports/training_v2``.
 """
 
 from __future__ import annotations
@@ -29,7 +31,8 @@ RUNS = ROOT / "runs"
 
 
 def train(weights: str, epochs: int, imgsz: int, batch: int, device: str,
-          workers: int, name: str, patience: int, fraction: float) -> Path:
+          workers: int, name: str, patience: int, fraction: float,
+          output: Path | None = None, report: Path | None = None) -> Path:
     """Train and return the path of the best checkpoint."""
     from ultralytics import YOLO
 
@@ -53,14 +56,15 @@ def train(weights: str, epochs: int, imgsz: int, batch: int, device: str,
     minutes = (time.time() - start) / 60
     run_dir = RUNS / name
     best = run_dir / "weights" / "best.pt"
-    (ROOT / "models").mkdir(exist_ok=True)
-    shutil.copy2(best, ROOT / "models" / "ppe_best.pt")
-    report = ROOT / "reports" / "training"
+    output = output or ROOT / "models" / "ppe_best.pt"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(best, output)
+    report = report or ROOT / "reports" / "training"
     report.mkdir(parents=True, exist_ok=True)
     for file in run_dir.glob("*"):
         if file.suffix in {".png", ".svg", ".jpg", ".csv", ".yaml"}:
             shutil.copy2(file, report / file.name)
-    print(f"Training finished in {minutes:.1f} min -> models/ppe_best.pt")
+    print(f"Training finished in {minutes:.1f} min -> {output}")
     return best
 
 
@@ -78,9 +82,16 @@ def main() -> None:
     parser.add_argument("--patience", type=int, default=10)
     parser.add_argument("--fraction", type=float, default=1.0,
                         help="share of the train set to use (quick runs)")
+    parser.add_argument("--output", type=Path,
+                        default=ROOT / "models" / "ppe_best.pt",
+                        help="where to copy the best checkpoint")
+    parser.add_argument("--report", type=Path,
+                        default=ROOT / "reports" / "training",
+                        help="folder for the training plots")
     args = parser.parse_args()
     train(args.weights, args.epochs, args.imgsz, args.batch, args.device,
-          args.workers, args.name, args.patience, args.fraction)
+          args.workers, args.name, args.patience, args.fraction,
+          args.output, args.report)
 
 
 if __name__ == "__main__":

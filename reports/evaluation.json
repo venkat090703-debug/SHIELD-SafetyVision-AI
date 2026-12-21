@@ -154,158 +154,6 @@
   "ppe_best": {
     "css": {
       "mean": {
-        "precision": 0.854,
-        "recall": 0.617,
-        "mAP50": 0.681,
-        "mAP50_95": 0.365
-      },
-      "per_class": {
-        "Hardhat": {
-          "precision": 0.944,
-          "recall": 0.767,
-          "mAP50": 0.839,
-          "mAP50_95": 0.346
-        },
-        "Mask": {
-          "precision": 1.0,
-          "recall": 0.725,
-          "mAP50": 0.782,
-          "mAP50_95": 0.471
-        },
-        "NO-Hardhat": {
-          "precision": 0.753,
-          "recall": 0.439,
-          "mAP50": 0.5,
-          "mAP50_95": 0.231
-        },
-        "NO-Mask": {
-          "precision": 0.868,
-          "recall": 0.481,
-          "mAP50": 0.602,
-          "mAP50_95": 0.248
-        },
-        "NO-Safety Vest": {
-          "precision": 0.767,
-          "recall": 0.667,
-          "mAP50": 0.672,
-          "mAP50_95": 0.361
-        },
-        "Person": {
-          "precision": 0.918,
-          "recall": 0.712,
-          "mAP50": 0.804,
-          "mAP50_95": 0.471
-        },
-        "Safety Cone": {
-          "precision": 0.722,
-          "recall": 0.304,
-          "mAP50": 0.363,
-          "mAP50_95": 0.156
-        },
-        "Safety Vest": {
-          "precision": 0.882,
-          "recall": 0.787,
-          "mAP50": 0.846,
-          "mAP50_95": 0.49
-        },
-        "machinery": {
-          "precision": 0.937,
-          "recall": 0.773,
-          "mAP50": 0.825,
-          "mAP50_95": 0.547
-        },
-        "vehicle": {
-          "precision": 0.744,
-          "recall": 0.512,
-          "mAP50": 0.574,
-          "mAP50_95": 0.333
-        }
-      },
-      "speed_ms": {
-        "preprocess": 1.0,
-        "inference": 71.4,
-        "loss": 0.0,
-        "postprocess": 1.7
-      }
-    },
-    "ppe": {
-      "mean": {
-        "precision": 0.62,
-        "recall": 0.565,
-        "mAP50": 0.563,
-        "mAP50_95": 0.28
-      },
-      "per_class": {
-        "Hardhat": {
-          "precision": 0.83,
-          "recall": 0.88,
-          "mAP50": 0.894,
-          "mAP50_95": 0.424
-        },
-        "NO-Hardhat": {
-          "precision": 0.333,
-          "recall": 0.149,
-          "mAP50": 0.138,
-          "mAP50_95": 0.041
-        },
-        "NO-Safety Vest": {
-          "precision": 0.321,
-          "recall": 0.247,
-          "mAP50": 0.183,
-          "mAP50_95": 0.054
-        },
-        "Person": {
-          "precision": 0.788,
-          "recall": 0.739,
-          "mAP50": 0.732,
-          "mAP50_95": 0.368
-        },
-        "Safety Vest": {
-          "precision": 0.827,
-          "recall": 0.808,
-          "mAP50": 0.868,
-          "mAP50_95": 0.512
-        }
-      },
-      "speed_ms": {
-        "preprocess": 2.2,
-        "inference": 70.1,
-        "loss": 0.0,
-        "postprocess": 1.2
-      }
-    },
-    "helmet": {
-      "mean": {
-        "precision": 0.879,
-        "recall": 0.727,
-        "mAP50": 0.82,
-        "mAP50_95": 0.48
-      },
-      "per_class": {
-        "Hardhat": {
-          "precision": 0.871,
-          "recall": 0.767,
-          "mAP50": 0.846,
-          "mAP50_95": 0.492
-        },
-        "NO-Hardhat": {
-          "precision": 0.888,
-          "recall": 0.686,
-          "mAP50": 0.793,
-          "mAP50_95": 0.468
-        }
-      },
-      "speed_ms": {
-        "preprocess": 0.9,
-        "inference": 70.9,
-        "loss": 0.0,
-        "postprocess": 2.7
-      }
-    }
-  },
-  "ppe_v2": {
-    "css": {
-      "mean": {
         "precision": 0.801,
         "recall": 0.603,
         "mAP50": 0.651,
@@ -452,6 +300,158 @@
         "inference": 69.2,
         "loss": 0.0,
         "postprocess": 1.8
+      }
+    }
+  },
+  "ppe_v1": {
+    "css": {
+      "mean": {
+        "precision": 0.854,
+        "recall": 0.617,
+        "mAP50": 0.681,
+        "mAP50_95": 0.365
+      },
+      "per_class": {
+        "Hardhat": {
+          "precision": 0.944,
+          "recall": 0.767,
+          "mAP50": 0.839,
+          "mAP50_95": 0.346
+        },
+        "Mask": {
+          "precision": 1.0,
+          "recall": 0.725,
+          "mAP50": 0.782,
+          "mAP50_95": 0.471
+        },
+        "NO-Hardhat": {
+          "precision": 0.753,
+          "recall": 0.439,
+          "mAP50": 0.5,
+          "mAP50_95": 0.231
+        },
+        "NO-Mask": {
+          "precision": 0.868,
+          "recall": 0.481,
+          "mAP50": 0.602,
+          "mAP50_95": 0.248
+        },
+        "NO-Safety Vest": {
+          "precision": 0.767,
+          "recall": 0.667,
+          "mAP50": 0.672,
+          "mAP50_95": 0.361
+        },
+        "Person": {
+          "precision": 0.918,
+          "recall": 0.712,
+          "mAP50": 0.804,
+          "mAP50_95": 0.471
+        },
+        "Safety Cone": {
+          "precision": 0.722,
+          "recall": 0.304,
+          "mAP50": 0.363,
+          "mAP50_95": 0.156
+        },
+        "Safety Vest": {
+          "precision": 0.882,
+          "recall": 0.787,
+          "mAP50": 0.846,
+          "mAP50_95": 0.49
+        },
+        "machinery": {
+          "precision": 0.937,
+          "recall": 0.773,
+          "mAP50": 0.825,
+          "mAP50_95": 0.547
+        },
+        "vehicle": {
+          "precision": 0.744,
+          "recall": 0.512,
+          "mAP50": 0.574,
+          "mAP50_95": 0.333
+        }
+      },
+      "speed_ms": {
+        "preprocess": 1.0,
+        "inference": 71.4,
+        "loss": 0.0,
+        "postprocess": 1.7
+      }
+    },
+    "ppe": {
+      "mean": {
+        "precision": 0.62,
+        "recall": 0.565,
+        "mAP50": 0.563,
+        "mAP50_95": 0.28
+      },
+      "per_class": {
+        "Hardhat": {
+          "precision": 0.83,
+          "recall": 0.88,
+          "mAP50": 0.894,
+          "mAP50_95": 0.424
+        },
+        "NO-Hardhat": {
+          "precision": 0.333,
+          "recall": 0.149,
+          "mAP50": 0.138,
+          "mAP50_95": 0.041
+        },
+        "NO-Safety Vest": {
+          "precision": 0.321,
+          "recall": 0.247,
+          "mAP50": 0.183,
+          "mAP50_95": 0.054
+        },
+        "Person": {
+          "precision": 0.788,
+          "recall": 0.739,
+          "mAP50": 0.732,
+          "mAP50_95": 0.368
+        },
+        "Safety Vest": {
+          "precision": 0.827,
+          "recall": 0.808,
+          "mAP50": 0.868,
+          "mAP50_95": 0.512
+        }
+      },
+      "speed_ms": {
+        "preprocess": 2.2,
+        "inference": 70.1,
+        "loss": 0.0,
+        "postprocess": 1.2
+      }
+    },
+    "helmet": {
+      "mean": {
+        "precision": 0.879,
+        "recall": 0.727,
+        "mAP50": 0.82,
+        "mAP50_95": 0.48
+      },
+      "per_class": {
+        "Hardhat": {
+          "precision": 0.871,
+          "recall": 0.767,
+          "mAP50": 0.846,
+          "mAP50_95": 0.492
+        },
+        "NO-Hardhat": {
+          "precision": 0.888,
+          "recall": 0.686,
+          "mAP50": 0.793,
+          "mAP50_95": 0.468
+        }
+      },
+      "speed_ms": {
+        "preprocess": 0.9,
+        "inference": 70.9,
+        "loss": 0.0,
+        "postprocess": 2.7
       }
     }
   }

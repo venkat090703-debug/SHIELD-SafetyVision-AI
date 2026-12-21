@@ -1,6 +1,6 @@
 task: detect
 mode: train
-model: D:\SafetyVision_AI\models\reference_css_yolov8n.pt
+model: models/ppe_best.pt
 data: D:\SafetyVision_AI\data\merged\data.yaml
 epochs: 5
 time: null
@@ -13,7 +13,7 @@ cache: false
 device: cpu
 workers: 2
 project: D:\SafetyVision_AI\runs
-name: ppe_finetune
+name: ppe_v2
 exist_ok: true
 pretrained: true
 cls_remap: true
@@ -113,4 +113,4 @@ auto_augment: randaugment
 erasing: 0.4
 cfg: null
 tracker: ultralytics-tracker.yaml
-save_dir: D:\SafetyVision_AI\runs\ppe_finetune
+save_dir: D:\SafetyVision_AI\runs\ppe_v2

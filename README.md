@@ -82,65 +82,76 @@ rest). Validation and test images keep only human labels.
 
 | split | CSS | PPE | Helmet | total |
 |---|---|---|---|---|
-| train | 2,605 | 1,129 | 1,000* | 4,734 |
+| train | 2,605 | 1,129 | 3,992 | 7,726 |
 | val | 114 | 143 | 498 | 755 |
 | test | 82 | 141 | 510 | 733 |
 
-\* capped for CPU training time. Raw data is not stored in the repo;
-download it from the brief's link and extract to `data/raw/{css,ppe,helmet}`.
+Raw data is not stored in the repo; download it from the brief's link and
+extract to `data/raw/{css,ppe,helmet}`.
 
 ## Results
 
-**Training.** YOLOv8n fine-tuned from the shipped Construction-Site-Safety
-reference weights on the merged set (4,734 train images), 5 epochs at
-512 px on a 4-core CPU (208 min). Validation mAP50 rose every epoch:
-0.440 → 0.459 → 0.490 → 0.501 → 0.519 (`reports/training/curves.png`,
-made by `python -m training.plot_curves`).
+**Training.** Two rounds of YOLOv8n fine-tuning on a 4-core CPU, 5 epochs
+each at 512 px:
+
+1. **v1** (now `models/ppe_v1.pt`): from the shipped Construction-Site-Safety
+   reference weights, helmet train set capped at 1,000 images (4,734 train
+   images, 208 min).
+2. **v2** (`models/ppe_best.pt`, **the app default**): continued from v1 on
+   the full merged set (7,726 train images, 523 min). Validation mAP50 per
+   epoch: 0.453 → 0.439 → 0.504 → 0.500 → 0.518
+   (`reports/training/curves.png`, made by `python -m training.plot_curves`;
+   v1's plots are in `reports/training_v1/`).
 
 Held-out **test** images, scored only on human labels and only on the classes each source labels (`python -m training.evaluate`, `reports/evaluation.json`).
 
 | model | test set | precision | recall | mAP50 | mAP50-95 |
 |---|---|---:|---:|---:|---:|
 | reference | Construction Site Safety (10 classes) | 0.871 | 0.669 | 0.728 | 0.440 |
-| **ppe_best (ours)** | Construction Site Safety (10 classes) | 0.854 | 0.617 | 0.681 | 0.365 |
+| v1 | Construction Site Safety (10 classes) | 0.854 | 0.617 | 0.681 | 0.365 |
+| **v2 (default)** | Construction Site Safety (10 classes) | 0.801 | 0.603 | 0.651 | 0.349 |
 | reference | PPE Kit (helmet / vest / person) | 0.630 | 0.521 | 0.508 | 0.215 |
-| **ppe_best (ours)** | PPE Kit (helmet / vest / person) | 0.620 | 0.565 | 0.563 | 0.280 |
+| v1 | PPE Kit (helmet / vest / person) | 0.620 | 0.565 | 0.563 | 0.280 |
+| **v2 (default)** | PPE Kit (helmet / vest / person) | 0.601 | 0.572 | 0.566 | 0.282 |
 | reference | Safety Helmet (helmet / no-helmet) | 0.330 | 0.248 | 0.192 | 0.041 |
-| **ppe_best (ours)** | Safety Helmet (helmet / no-helmet) | 0.879 | 0.727 | 0.820 | 0.480 |
+| v1 | Safety Helmet (helmet / no-helmet) | 0.879 | 0.727 | 0.820 | 0.480 |
+| **v2 (default)** | Safety Helmet (helmet / no-helmet) | 0.924 | 0.808 | 0.892 | 0.553 |
 
-Key classes (mAP50, reference → fine-tuned):
+Key classes (mAP50):
 
-| test set | class | reference | ppe_best |
-|---|---|---:|---:|
-| helmet | Hardhat | 0.347 | 0.846 |
-| helmet | NO-Hardhat | 0.038 | 0.793 |
-| ppe | Hardhat | 0.788 | 0.894 |
-| ppe | Safety Vest | 0.768 | 0.868 |
-| ppe | NO-Hardhat | 0.117 | 0.138 |
-| css | Hardhat | 0.863 | 0.839 |
-| css | NO-Hardhat | 0.607 | 0.500 |
-| css | Safety Vest | 0.880 | 0.846 |
-| css | NO-Safety Vest | 0.791 | 0.672 |
-| css | Person | 0.824 | 0.804 |
+| test set | class | reference | v1 | v2 |
+|---|---|---:|---:|---:|
+| helmet | Hardhat | 0.347 | 0.846 | 0.906 |
+| helmet | NO-Hardhat | 0.038 | 0.793 | 0.878 |
+| ppe | Hardhat | 0.788 | 0.894 | 0.885 |
+| ppe | Safety Vest | 0.768 | 0.868 | 0.870 |
+| ppe | NO-Hardhat | 0.117 | 0.138 | 0.127 |
+| css | Hardhat | 0.863 | 0.839 | 0.722 |
+| css | NO-Hardhat | 0.607 | 0.500 | 0.423 |
+| css | Safety Vest | 0.880 | 0.846 | 0.818 |
+| css | NO-Safety Vest | 0.791 | 0.672 | 0.660 |
+| css | Person | 0.824 | 0.804 | 0.797 |
 
 **Reading the numbers.**
 
-- The fine-tuned model is far better on the **Safety Helmet** images (bare
-  heads in crowds): no-helmet mAP50 went from 0.04 to 0.79. These are the
-  photos most unlike the reference training data.
-- It is also better on the **PPE Kit** set (helmet 0.79 → 0.89, vest
-  0.77 → 0.87).
-- It is slightly worse on the reference model's own CSS test set
-  (mAP50 0.728 → 0.681). This is the usual trade-off of 5 short epochs on
-  a wider mix. `ppe_best.pt` is the default because it generalises better;
-  switch back with `PPE_MODEL_PATH=models/reference_css_yolov8n.pt`.
-- PPE Kit `NO-Hardhat` stays low (0.14): that dataset boxes the whole
+- Fine-tuning helps most on the **Safety Helmet** images (bare heads in
+  crowds, the photos most unlike the reference training data): no-helmet
+  mAP50 went 0.04 → 0.79 (v1) → 0.88 (v2). This is the largest test set.
+- On the **PPE Kit** set v1 and v2 are about equal, both well above the
+  reference (vest 0.77 → 0.87).
+- Each round loses a little on the reference model's own **CSS** test set
+  (mAP50 0.728 → 0.681 → 0.651), most of it on CSS hardhat / no-hardhat.
+  More helmet-set images pull the model towards that set's style of head
+  box. v2 is the default because missing hard hats are the most common
+  violation and it scores best on 2 of 3 sets. Switch with
+  `PPE_MODEL_PATH=models/ppe_v1.pt` or `models/reference_css_yolov8n.pt`.
+- PPE Kit `NO-Hardhat` stays low (about 0.13): that dataset boxes the whole
   face, while the others box the head, so the labels disagree.
 - Inference: about 66 ms per 512 px image on CPU. The full pipeline (PPE
   model, COCO phone model, rules and drawing) runs at 4–6 frames per
   second per camera.
 
-**Demo runs** (`python -m scripts.run_monitor --camera cam-0X --output
+**Demo runs** (recorded with v1; `python -m scripts.run_monitor --camera cam-0X --output
 reports/demo_*.mp4`, with the clips from the brief):
 
 | camera | frames | fps | confirmed events |
@@ -254,7 +265,7 @@ training/             prepare_dataset.py, train.py, evaluate.py
 scripts/              run_monitor.py (CLI), make_notebook.py, run_notebook.py
 notebooks/            SafetyVision_Demo.ipynb
 config/               policies.yaml, cameras.yaml
-models/               ppe_best.pt, yolov8n.pt, reference_css_yolov8n.pt
+models/               ppe_best.pt (v2), ppe_v1.pt, yolov8n.pt, reference_css_yolov8n.pt
 reports/              evaluation.json, training curves, class identification
 tests/                pytest suite (fake detector; no model needed)
 deploy/               DEPLOYMENT.md, entrypoint.sh

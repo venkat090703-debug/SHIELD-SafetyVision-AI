@@ -1,6 +1,6 @@
-# 🛡️ S.H.I.E.L.D. Sentinel — Real-Time Vision AI Safety Monitoring
+# 🛡️ SHIELD SafetyVision AI — Real-Time Vision AI Safety Monitoring
 
-**S.H.I.E.L.D.** = **S**afety **H**azard **I**dentification & **E**quipment **L**ive **D**etection.
+**SHIELD** = **S**afety **H**azard **I**dentification & **E**quipment **L**ive **D**etection.
 (The Python package keeps its original name, `safetyvision`.)
 
 Detects **safety violations in live camera feeds**: no helmet, no safety

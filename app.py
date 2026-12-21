@@ -1,6 +1,6 @@
-"""S.H.I.E.L.D. Sentinel - Streamlit dashboard (entry point).
+"""SHIELD SafetyVision AI - Streamlit dashboard (entry point).
 
-S.H.I.E.L.D. = Safety Hazard Identification & Equipment Live Detection.
+SHIELD = Safety Hazard Identification & Equipment Live Detection.
 
 Run::
 
@@ -55,7 +55,7 @@ PAGES = {
                        url_path="cameras"),
     "system": st.Page(system.render, title="Model & System",
                       icon=":material/memory:", url_path="system"),
-    "about": st.Page(about.render, title="About S.H.I.E.L.D.",
+    "about": st.Page(about.render, title="About SHIELD",
                      icon=":material/info:", url_path="about"),
 }
 common.PAGES = PAGES
@@ -72,7 +72,7 @@ with st.sidebar:
     emblem = T.icon("home", "#ffd000")
     st.html("<div class='sv-brand'><div class='emb' style=\"background-image:"
             f"url('{emblem}')\"></div><div><div class='n'>"
-            f"{html.escape(T.APP_SHORT)}</div><div class='x'>SENTINEL · "
+            f"{html.escape(T.APP_SHORT)}</div><div class='x'SAFETYVISION AI · "
             "AI SAFETY GRID</div></div></div>")
     try:
         svc = common.services()

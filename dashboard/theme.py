@@ -1,4 +1,4 @@
-"""S.H.I.E.L.D. Sentinel visual system: fonts, page colours, backgrounds.
+"""SHIELD SafetyVision AI visual system: fonts, page colours, backgrounds.
 
 Every page has its own accent pair and a line-art "diagram" drawn behind
 the content (radar, camera grid, viewfinder, ...). Everything is plain CSS
@@ -11,8 +11,8 @@ from __future__ import annotations
 import base64
 from dataclasses import dataclass
 
-APP_NAME = "S.H.I.E.L.D. Sentinel"
-APP_SHORT = "S.H.I.E.L.D."
+APP_NAME = "SHIELD SafetyVision AI"
+APP_SHORT = "SHIELD"
 APP_EXPANSION = "Safety Hazard Identification & Equipment Live Detection"
 APP_TAGLINE = "AI eyes on every site. Every helmet, vest and zone, scanned."
 

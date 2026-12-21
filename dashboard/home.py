@@ -26,7 +26,7 @@ MODULES = [
     ("system", "Model & System",
      "Accuracy, training curves and the policy."),
     ("about", "About",
-     "What S.H.I.E.L.D. is and how it works."),
+     "What SHIELD is and how it works."),
 ]
 
 
@@ -58,7 +58,7 @@ def render() -> None:
         "<div class='sys'>// AI safety grid · online "
         "<span class='sv-blink'>▮</span></div>"
         f"<div class='name'>{html.escape(T.APP_SHORT)}</div>"
-        "<div class='sub'>SENTINEL</div>"
+        "<div class='sub'>SAFETYVISION AI</div>"
         f"<div class='exp'>{html.escape(T.APP_EXPANSION)}</div>"
         f"<div class='tag'>{html.escape(T.APP_TAGLINE)}</div>"
         "</div>")

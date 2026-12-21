@@ -1,4 +1,4 @@
-"""About: what S.H.I.E.L.D. Sentinel is and how it works."""
+"""About: what SHIELD SafetyVision AI is and how it works."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ def _metrics() -> list[tuple]:
 
 def render() -> None:
     """Page body."""
-    C.header("About S.H.I.E.L.D.", "What this app is and how it works.",
+    C.header("About SHIELD", "What this app is and how it works.",
              "about")
     st.html(CSS)
     severities = {

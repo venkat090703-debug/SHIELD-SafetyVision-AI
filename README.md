@@ -3,6 +3,8 @@
 **SHIELD** = **S**afety **H**azard **I**dentification & **E**quipment **L**ive **D**etection.
 (The Python package keeps its original name, `safetyvision`.)
 
+**Live demo:** https://venkat090703-debug-shield-safetyvision-ai-app-4dktii.streamlit.app/
+
 Detects **safety violations in live camera feeds**: no helmet, no safety
 vest, mobile-phone use, restricted-area entry and unsafe behaviour (running,
 person down, crowding). It uses a fine-tuned **YOLOv8**, **OpenCV**, a

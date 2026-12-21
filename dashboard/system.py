@@ -39,7 +39,7 @@ def _evaluation() -> None:
 def render() -> None:
     """Page body."""
     C.header("Model & System", "How well the detector works and how the "
-             "system is configured.")
+             "system is configured.", "system")
     svc = C.services()
     s = svc.settings
     C.tiles([("PPE model", s.ppe_model_path.name,
@@ -50,9 +50,8 @@ def render() -> None:
               "PostgreSQL in production"),
              ("Alert channels", len(svc.alerts.channel_names),
               ", ".join(svc.alerts.channel_names))])
-    st.write("")
     tab_eval, tab_train, tab_data, tab_policy = st.tabs(
-        ["Evaluation", "Training curves", "Dataset", "Policy & settings"])
+        ["Evaluation", "Training", "Dataset", "Policy"])
     with tab_eval:
         _evaluation()
     with tab_train:
@@ -66,8 +65,12 @@ def render() -> None:
         if not imgs:
             st.info("Training plots appear here after `python -m "
                     "training.train`.")
-        for img in imgs:
-            st.image(str(img), caption=img.stem, width="stretch")
+        for start in range(0, len(imgs), 2):
+            cols = st.columns(2, gap="medium")
+            for col, img in zip(cols, imgs[start:start + 2]):
+                with col, C.panel(f"plot_{img.stem}"):
+                    C.panel_title(img.stem.replace("_", " "))
+                    st.image(str(img), width="stretch")
     with tab_data:
         manifest = PROJECT_ROOT / "data" / "merged" / "manifest.json"
         if manifest.exists():

@@ -1,4 +1,7 @@
-# 🦺 SafetyVision AI — Real-Time Vision AI Safety Monitoring
+# 🛡️ S.H.I.E.L.D. Sentinel — Real-Time Vision AI Safety Monitoring
+
+**S.H.I.E.L.D.** = **S**afety **H**azard **I**dentification & **E**quipment **L**ive **D**etection.
+(The Python package keeps its original name, `safetyvision`.)
 
 Detects **safety violations in live camera feeds**: no helmet, no safety
 vest, mobile-phone use, restricted-area entry and unsafe behaviour (running,
@@ -27,7 +30,7 @@ Safety.*
 | **Alerts** | dashboard toasts and feed, JSON-lines compliance log, SMTP email with snapshot, Twilio SMS, Slack/Teams webhook |
 | **Storage** | SQLAlchemy (SQLite default, PostgreSQL via `DATABASE_URL`), annotated snapshots locally or on Amazon S3 |
 | **API** | FastAPI: cameras CRUD, start/stop, **MJPEG live stream**, image detection, history, CSV export, stats, alerts, optional API key |
-| **Dashboard** | Live Monitor, Camera Wall (multi-camera), Image Check (upload / browser camera), Violations (snapshots, acknowledge, export), Analytics, Cameras & Zones, Model & System |
+| **Dashboard** | Cyber-HUD theme (Orbitron / Exo 2 / JetBrains Mono, one colour and background diagram per page, mobile layout, "taking longer than usual" notices, review tips on hover / tap). Command Center home, Live Monitor, Camera Wall (multi-camera), Image Scan (upload / browser camera), Violations (snapshots, acknowledge, export), Analytics, Cameras & Zones, Model & System, About |
 | **Quality** | modular package, docstrings, PEP 8 enforced with `ruff`, 78 pytest tests, Docker, CI-ready |
 
 ## Architecture
@@ -205,7 +208,7 @@ Spaces are covered step by step in [`deploy/DEPLOYMENT.md`](deploy/DEPLOYMENT.md
 2. **Live Monitor**: run one feed and watch annotated video, FPS, current
    violations and alert cards.
 3. **Camera Wall**: run all cameras at once.
-4. **Image Check**: check uploaded photos or a browser-camera snapshot.
+4. **Image Scan**: check uploaded photos or a browser-camera snapshot.
 5. **Violations**: filter the history, view snapshots, mark items as
    reviewed and export CSV for audits.
 6. **Analytics**: see counts by type, camera, severity and time.

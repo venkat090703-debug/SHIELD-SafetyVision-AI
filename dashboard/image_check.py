@@ -29,70 +29,87 @@ def _upscale(image: np.ndarray) -> np.ndarray:
     return cv2.resize(image, size, interpolation=cv2.INTER_CUBIC)
 
 
-def _analyse(image: np.ndarray, name: str, record: bool) -> None:
+def _analyse(image: np.ndarray, name: str, record: bool, n: int) -> None:
     camera = CameraConfig("image-check", "Image check", "upload")
     pipeline = C.services().make_pipeline(camera)
     image = _upscale(image)
-    result = pipeline.process(image, debounce=False, record=record)
-    left, right = st.columns([1.6, 1])
-    left.image(bgr_to_rgb(result.annotated), caption=name, width="stretch")
-    with right:
-        if result.violations:
-            st.html("".join(C.alert_card(v.to_dict())
-                            for v in result.violations))
-        else:
-            st.success("No safety violation found.")
-        if result.detections:
-            df = pd.DataFrame([d.to_dict() for d in result.detections])
-            st.dataframe(df[["label", "confidence", "source"]],
-                         hide_index=True, width="stretch")
-        st.caption(f"Inference {result.latency_ms:.0f} ms")
+    result = C.run_with_notice(
+        lambda: pipeline.process(image, debounce=False, record=record),
+        f"Scanning {name} ...")
+    with C.panel(f"result_{n}"):
+        C.panel_title(f"Scan result · {name}")
+        left, right = st.columns([1.6, 1], gap="medium")
+        left.image(bgr_to_rgb(result.annotated), width="stretch",
+                   output_format="JPEG")
+        with right:
+            people = sum(1 for d in result.detections
+                         if d.label == "person")
+            C.tiles([("Violations", len(result.violations), "found"),
+                     ("People", people, "detected"),
+                     ("Time", f"{result.latency_ms / 1000:.1f} s",
+                      "AI scan")])
+            if result.violations:
+                st.html("".join(C.alert_card(v.to_dict())
+                                for v in result.violations))
+            else:
+                st.success("No safety violation found.")
+            if result.detections:
+                with st.expander("Detected objects"):
+                    df = pd.DataFrame([d.to_dict()
+                                       for d in result.detections])
+                    st.dataframe(df[["label", "confidence", "source"]],
+                                 hide_index=True, width="stretch")
 
 
 def render() -> None:
     """Page body."""
-    C.header("Image Check",
-             "Upload photos, use the browser camera or try a sample.")
-    record = st.toggle("Record violations to the log", False)
-    tab_up, tab_cam, tab_sample = st.tabs(["Upload", "Browser camera",
-                                           "Samples"])
+    C.header("Image Scan",
+             "Upload photos, use the phone / browser camera or try a "
+             "sample.", "image")
     images: list[tuple[str, np.ndarray]] = []
-    with tab_up:
-        files = st.file_uploader("Images (JPG / PNG)", type=["jpg", "jpeg",
-                                 "png", "bmp", "webp"],
-                                 accept_multiple_files=True)
-        for f in files or []:
-            img = _decode(f.getvalue())
-            if img is None:
-                st.error(f"{f.name} is not a readable image.")
-            else:
-                images.append((f.name, img))
-    with tab_cam:
-        shot = st.camera_input("Take a photo")
-        if shot is not None:
-            img = _decode(shot.getvalue())
-            if img is not None:
-                images.append(("camera", img))
-    with tab_sample:
-        samples = C.sample_images()
-        if samples:
-            pick = st.selectbox("Sample image", samples,
-                                format_func=lambda p: p.name)
-            if st.button("Analyse sample", type="primary"):
-                img = cv2.imread(str(pick))
+    with C.panel("input"):
+        C.panel_title("Scan input")
+        record = st.toggle("Record violations to the log", False)
+        tab_sample, tab_up, tab_cam = st.tabs(["Samples", "Upload",
+                                               "Camera"])
+        with tab_up:
+            files = st.file_uploader("Images (JPG / PNG)",
+                                     type=["jpg", "jpeg", "png", "bmp",
+                                           "webp"],
+                                     accept_multiple_files=True)
+            for f in files or []:
+                img = _decode(f.getvalue())
+                if img is None:
+                    st.error(f"{f.name} is not a readable image.")
+                else:
+                    images.append((f.name, img))
+        with tab_cam:
+            shot = st.camera_input("Take a photo")
+            if shot is not None:
+                img = _decode(shot.getvalue())
                 if img is not None:
-                    images.append((pick.name, img))
-        else:
-            st.info("No sample images in data/samples.")
+                    images.append(("camera", img))
+        with tab_sample:
+            samples = C.sample_images()
+            if samples:
+                pick = st.selectbox("Sample image", samples,
+                                    format_func=lambda p: p.name)
+                if st.button("⌖ Scan sample", type="primary",
+                             width="stretch"):
+                    img = cv2.imread(str(pick))
+                    if img is not None:
+                        images.append((pick.name, img))
+            else:
+                st.info("No sample images in data/samples.")
     if not images:
         return
+    svc = C.services()
     try:
-        C.detector()
+        C.run_with_notice(lambda: svc.detector, "Loading the AI models ...")
     except ModelLoadError as exc:
         st.error(f"Model could not be loaded: {exc}")
         return
-    for name, img in images[:10]:
-        st.divider()
-        _analyse(img, name, record)
+    for n, (name, img) in enumerate(images[:10]):
+        _analyse(img, name, record, n)
     if len(images) > 10:
         st.warning("Only the first 10 images were analysed.")

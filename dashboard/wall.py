@@ -17,43 +17,63 @@ def _wall(camera_ids: list[str]) -> None:
     if not running:
         st.info("No camera running. Select cameras and press **Start**.")
         return
-    cols = st.columns(2 if len(running) > 1 else 1)
-    for i, cid in enumerate(running):
-        worker = svc.cameras.get(cid)
-        status = worker.status()
-        with cols[i % len(cols)]:
-            jpeg = worker.latest_jpeg()
-            if jpeg:
-                st.image(jpeg, width="stretch")
-            else:
-                st.caption("Waiting for first frame …")
-            st.caption(f"**{worker.camera.name}** · {status['fps']:.1f} fps "
-                       f"· {status['frames']} frames · "
-                       f"{status['events']} events"
-                       + (f" · ⚠ {status['error']}" if status["error"]
-                          else ""))
+    per_row = 2 if len(running) > 1 else 1
+    for start in range(0, len(running), per_row):
+        cols = st.columns(per_row, gap="medium")
+        for col, cid in zip(cols, running[start:start + per_row]):
+            worker = svc.cameras.get(cid)
+            status = worker.status()
+            with col:
+                with C.panel(f"cam_{cid}"):
+                    C.panel_title(f"{worker.camera.name} · {cid}")
+                    jpeg = worker.latest_jpeg()
+                    if jpeg:
+                        st.image(jpeg, width="stretch")
+                    else:
+                        st.html("<div class='sv-note'>Waiting for the first "
+                                "frame ...</div>")
+                    st.caption(f"{status['fps']:.1f} FPS · "
+                               f"{status['frames']} frames · "
+                               f"{status['events']} events"
+                               + (f" · ⚠ {status['error']}"
+                                  if status["error"] else ""))
+                    if status["frames"] and status["fps"] < 0.5:
+                        st.html("<div class='sv-slow'>⏳ Slower than usual: "
+                                "the CPU is shared by several cameras."
+                                "</div>")
     feed = svc.alerts.dashboard.latest(6) if svc.alerts.dashboard else []
     if feed:
-        st.markdown("**Latest alerts**")
-        st.html("".join(C.alert_card(a) for a in feed))
+        with C.panel("wall_alerts"):
+            C.panel_title("Latest alerts")
+            st.html("".join(C.alert_card(a) for a in feed))
 
 
 def render() -> None:
     """Page body."""
     C.header("Camera Wall",
-             "Every camera runs in its own thread and shares one model.")
+             "Every camera runs in its own thread and shares one model.",
+             "wall")
     svc = C.services()
     cams = [c for c in svc.camera_configs() if c.enabled]
     if not cams:
         st.info("No enabled cameras - add them on Cameras & Zones.")
         return
     labels = {c.id: f"{c.name} ({c.id})" for c in cams}
-    chosen = st.multiselect("Cameras", list(labels), default=list(labels),
-                            format_func=labels.get)
-    c1, c2, _ = st.columns([1, 1, 4])
-    if c1.button("▶ Start", type="primary", width="stretch"):
+    with C.panel("wall_ctl"):
+        C.panel_title("Camera grid")
+        chosen = st.multiselect("Cameras", list(labels),
+                                default=list(labels),
+                                format_func=labels.get)
+        c1, c2 = st.columns(2)
+        start = c1.button("▶ Start all", type="primary", width="stretch")
+        stop = c2.button("■ Stop all", width="stretch")
+        st.caption("Each camera is processed as fast as the shared model "
+                   "allows; a GPU or smaller frames run more cameras in "
+                   "real time.")
+    if start:
         try:
-            C.detector()
+            C.run_with_notice(lambda: svc.detector,
+                              "Loading the AI models ...")
         except ModelLoadError as exc:
             st.error(f"Model could not be loaded: {exc}")
             return
@@ -63,9 +83,6 @@ def render() -> None:
                     svc.cameras.start(cam)
                 except SourceError as exc:
                     st.error(f"{cam.name}: {exc}")
-    if c2.button("■ Stop all", width="stretch"):
+    if stop:
         svc.cameras.stop_all()
-    st.caption("CPU tip: each camera is processed at the speed the shared "
-               "model allows; on a GPU or with a smaller frame size more "
-               "cameras run in real time.")
     _wall(chosen)

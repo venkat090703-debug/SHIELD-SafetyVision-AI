@@ -22,20 +22,23 @@ ZONE_HELP = ("JSON list of zones. Each zone: name, kind "
 def _preview(source: str, zones: list[Zone]) -> None:
     """First frame of the source with the zones drawn on it."""
     try:
-        frame = next(iter_frames(source, max_frames=1))[1]
+        frame = C.run_with_notice(
+            lambda: next(iter_frames(source, max_frames=1))[1],
+            "Grabbing a preview frame ...")
     except (SourceError, StopIteration) as exc:
         st.warning(f"No preview: {exc or 'source gave no frame'}")
         return
     frame = resize_max(frame, 900)
     draw_zones(frame, zones)
     st.image(bgr_to_rgb(frame), width="stretch",
-             caption="Zone preview on the first frame")
+             caption="First frame with the zones drawn")
 
 
 def render() -> None:
     """Page body."""
     C.header("Cameras & Zones",
-             "Register feeds, mark restricted / phone-free zones, pick rules.")
+             "Register feeds, mark restricted / phone-free zones, pick rules.",
+             "cameras")
     svc = C.services()
     cams = svc.db.list_cameras()
     names = {c["id"]: f"{c['name']} ({c['id']})" for c in cams}
@@ -46,8 +49,9 @@ def render() -> None:
         "id": "", "name": "", "source": "", "location": "",
         "enabled": True, "zones": [], "rules": None}
 
-    left, right = st.columns([1, 1.2])
-    with left:
+    left, right = st.columns(2, gap="medium")
+    with left, C.panel("form"):
+        C.panel_title("Camera profile")
         cam_id = st.text_input("Camera ID", current["id"],
                                disabled=current["id"] != "",
                                help="Letters, digits, - and _ only.")
@@ -75,41 +79,44 @@ def render() -> None:
         zone_error = None
     except (ValueError, KeyError, TypeError) as exc:
         zones, zone_error = [], str(exc)
-    with right:
+    with right, C.panel("preview"):
+        C.panel_title("Zone preview")
         if zone_error:
             st.error(f"Zone JSON problem: {zone_error}")
         elif source:
             _preview(source, zones)
 
-    c1, c2, c3, _ = st.columns([1, 1, 1, 2])
-    if c1.button("💾 Save", type="primary", width="stretch",
-                 disabled=bool(zone_error)):
-        cid = (cam_id or "").strip()
-        if not cid or not all(ch.isalnum() or ch in "-_" for ch in cid):
-            st.error("Camera ID is required (letters, digits, - and _).")
-        elif not source.strip():
-            st.error("Source is required.")
-        else:
-            cam = CameraConfig(cid, name or cid, source.strip(), location,
-                               enabled, zones, rules)
-            svc.db.upsert_camera(cam.to_dict())
-            st.success(f"Saved {cid}.")
+        C.panel_title("Actions")
+        c1, c2, c3 = st.columns(3)
+        if c1.button("💾 Save", type="primary", width="stretch",
+                     disabled=bool(zone_error)):
+            cid = (cam_id or "").strip()
+            if not cid or not all(ch.isalnum() or ch in "-_" for ch in cid):
+                st.error("Camera ID is required (letters, digits, - and _).")
+            elif not source.strip():
+                st.error("Source is required.")
+            else:
+                cam = CameraConfig(cid, name or cid, source.strip(), location,
+                                   enabled, zones, rules)
+                svc.db.upsert_camera(cam.to_dict())
+                st.success(f"Saved {cid}.")
+                st.rerun()
+        if c2.button("🔍 Test source", width="stretch", disabled=not source):
+            try:
+                info = C.run_with_notice(lambda: probe_source(source),
+                                         "Testing the source ...")
+                st.success(f"OK · {info.kind} · {info.width}×{info.height} · "
+                           f"{info.fps:.0f} fps")
+            except SourceError as exc:
+                st.error(str(exc))
+        if current["id"] and c3.button("🗑 Delete", width="stretch"):
+            svc.cameras.stop(current["id"])
+            svc.db.delete_camera(current["id"])
             st.rerun()
-    if c2.button("🔍 Test source", width="stretch", disabled=not source):
-        try:
-            info = probe_source(source)
-            st.success(f"OK · {info.kind} · {info.width}×{info.height} · "
-                       f"{info.fps:.0f} fps")
-        except SourceError as exc:
-            st.error(str(exc))
-    if current["id"] and c3.button("🗑 Delete", width="stretch"):
-        svc.cameras.stop(current["id"])
-        svc.db.delete_camera(current["id"])
-        st.rerun()
 
-    st.divider()
-    st.markdown("**Example zone JSON**")
-    st.code(json.dumps([{"name": "High-voltage room", "kind": "restricted",
-                         "polygon": [[0.6, 0.4], [0.95, 0.4], [0.95, 0.95],
-                                     [0.6, 0.95]]}], indent=1),
-            language="json")
+        with st.expander("Example zone JSON"):
+            st.code(json.dumps([{"name": "High-voltage room",
+                                 "kind": "restricted",
+                                 "polygon": [[0.6, 0.4], [0.95, 0.4],
+                                             [0.95, 0.95], [0.6, 0.95]]}],
+                               indent=1), language="json")

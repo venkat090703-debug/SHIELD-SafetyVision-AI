@@ -1,9 +1,14 @@
 [theme]
 base = "dark"
-primaryColor = "#338ced"
-backgroundColor = "#0b0b0b"
-secondaryBackgroundColor = "#191919"
-textColor = "#efefef"
+primaryColor = "#ffd000"
+backgroundColor = "#07080b"
+secondaryBackgroundColor = "#10131a"
+textColor = "#eef2f7"
+font = "'Exo 2':https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Orbitron:https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap, monospace"
+baseRadius = "10px"
+borderColor = "#262b36"
 
 [server]
 maxUploadSize = 200

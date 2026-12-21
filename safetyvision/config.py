@@ -69,7 +69,7 @@ class Settings:
         default_factory=lambda: _env_float("CONF_THRESHOLD", 0.35))
     iou_threshold: float = field(
         default_factory=lambda: _env_float("IOU_THRESHOLD", 0.5))
-    img_size: int = field(default_factory=lambda: _env_int("IMG_SIZE", 640))
+    img_size: int = field(default_factory=lambda: _env_int("IMG_SIZE", 512))
     device: str = field(default_factory=lambda: os.getenv("DEVICE", "cpu"))
 
     # --- storage ----------------------------------------------------------

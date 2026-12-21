@@ -98,7 +98,7 @@ class SafetyDetector:
     def __init__(self, ppe_weights: str | Path | None,
                  coco_weights: str | Path | None = "yolov8n.pt",
                  conf: float = 0.35, iou_thr: float = 0.5,
-                 img_size: int = 640, device: str = "cpu",
+                 img_size: int = 512, device: str = "cpu",
                  phone_conf: float = 0.30):
         self.conf = conf
         self.iou_thr = iou_thr
